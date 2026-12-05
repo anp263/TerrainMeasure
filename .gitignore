@@ -11,3 +11,5 @@
 *.aab
 *.keystore
 *.jks
+release.keystore
+*.keystore
