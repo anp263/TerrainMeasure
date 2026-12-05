@@ -1,0 +1,18 @@
+TerrainMeasure est une application libre et respectueuse de la vie privee pour mesurer la surface d'un terrain en marchant autour de son perimetre.
+
+Fonctionnalites principales :
+- Enregistrement GPS continu du perimetre (intervalle configurable)
+- Calcul automatique de la surface par la formule de laçage
+- Visualisation en temps reel de la trace, avec echelle dynamique et indicateur nord
+- Seuil de precision GPS configurable avant demarrage
+- Sauvegarde locale des terrains (nom, date, surface)
+- Carte unifiee de tous les terrains sauvegardes
+- Export CSV, KML et KMZ, avec partage vers n'importe quelle application
+
+Confidentialite :
+- Aucun compte, aucun traceur, aucune publicite
+- Toutes les donnees restent sur votre appareil
+- La carte utilise OpenStreetMap uniquement pour afficher les tuiles ; la mesure fonctionne entierement hors ligne
+
+Note sur le developpement :
+Le code de cette application a ete developpe avec l'assistance d'outils d'IA (DeepSeek) et est maintenu par un developpeur humain qui relit chaque modification avant publication.

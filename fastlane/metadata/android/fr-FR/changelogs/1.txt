@@ -1,0 +1,6 @@
+Premiere version publique :
+- Enregistrement GPS avec seuil de precision
+- Calcul de surface en temps reel
+- Sauvegarde locale des terrains
+- Carte unifiee avec centrage automatique
+- Export CSV / KML / KMZ et partage
