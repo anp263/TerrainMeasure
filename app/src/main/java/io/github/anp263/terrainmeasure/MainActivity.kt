@@ -13,7 +13,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.anp263.terrainmeasure.ui.MainScreen
+import io.github.anp263.terrainmeasure.ui.MapScreen
 import io.github.anp263.terrainmeasure.ui.SettingsScreen
+import io.github.anp263.terrainmeasure.ui.TerrainListScreen
+
+enum class Screen { MAIN, SETTINGS, LIST, MAP }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,20 +25,29 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    var showSettings by rememberSaveable { mutableStateOf(false) }
+                    var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
                     var settingsVersion by rememberSaveable { mutableIntStateOf(0) }
-                    if (showSettings) {
-                        SettingsScreen(
-                            onBack = { showSettings = false },
-                            onSaved = {
-                                settingsVersion++
-                                showSettings = false
-                            }
-                        )
-                    } else {
-                        MainScreen(
+                    var focusTerrainId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+                    when (screen) {
+                        Screen.MAIN -> MainScreen(
                             settingsVersion = settingsVersion,
-                            onOpenSettings = { showSettings = true }
+                            onOpenSettings = { screen = Screen.SETTINGS },
+                            onOpenList = { screen = Screen.LIST },
+                            onOpenMap = { focusTerrainId = null; screen = Screen.MAP }
+                        )
+                        Screen.SETTINGS -> SettingsScreen(
+                            onBack = { screen = Screen.MAIN },
+                            onSaved = { settingsVersion++; screen = Screen.MAIN }
+                        )
+                        Screen.LIST -> TerrainListScreen(
+                            onBack = { screen = Screen.MAIN },
+                            onSelect = { t -> focusTerrainId = t.id; screen = Screen.MAP },
+                            onViewAllOnMap = { focusTerrainId = null; screen = Screen.MAP }
+                        )
+                        Screen.MAP -> MapScreen(
+                            focusTerrainId = focusTerrainId,
+                            onBack = { focusTerrainId = null; screen = Screen.LIST }
                         )
                     }
                 }
