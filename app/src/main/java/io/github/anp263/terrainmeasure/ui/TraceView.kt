@@ -24,6 +24,9 @@ fun TraceView(
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
+        // Fond blanc, independant du theme (feuille de dessin technique)
+        drawRect(Color.White, size = size)
+
         if (points.isEmpty()) {
             drawContext.canvas.nativeCanvas.drawText(
                 "Appuyez sur Demarrer",

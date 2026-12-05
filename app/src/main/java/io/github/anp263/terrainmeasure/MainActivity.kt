@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.anp263.terrainmeasure.ui.MainScreen
+import io.github.anp263.terrainmeasure.ui.theme.TerrainMeasureTheme
 import io.github.anp263.terrainmeasure.ui.MapScreen
 import io.github.anp263.terrainmeasure.ui.SettingsScreen
 import io.github.anp263.terrainmeasure.ui.TerrainListScreen
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            TerrainMeasureTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
                     var settingsVersion by rememberSaveable { mutableIntStateOf(0) }
