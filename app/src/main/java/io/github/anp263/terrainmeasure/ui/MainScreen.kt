@@ -9,11 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.anp263.terrainmeasure.service.LocationTrackingService
 import io.github.anp263.terrainmeasure.service.RecordingState
+import io.github.anp263.terrainmeasure.util.AreaCalculator
 
 @Composable
 fun MainScreen(onOpenSettings: () -> Unit) {
@@ -34,53 +31,54 @@ fun MainScreen(onOpenSettings: () -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        val fineGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
-        if (fineGranted) {
+        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
             LocationTrackingService.start(context)
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("TerrainMeasure", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(24.dp))
+    val area = remember(points) { AreaCalculator.calculateArea(points) }
 
-        val accuracyText = lastAccuracy?.let { "%.1f m".format(it) } ?: "en attente"
-        Text("Precision GPS : $accuracyText")
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("Points enregistres : ${points.size}")
+    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+        Text("TerrainMeasure", style = MaterialTheme.typography.titleLarge)
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(Modifier.height(8.dp))
 
-        if (isRecording) {
-            Button(onClick = { LocationTrackingService.stop(context) }) {
-                Text("Arreter")
+        TraceView(
+            points = points,
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        val accTxt = lastAccuracy?.let { "%.1f m".format(it) } ?: "-"
+        val areaTxt = if (points.size >= 3) "%.1f m²".format(area) else "-"
+        Text("Precision: $accTxt   |   Points: ${points.size}   |   Surface: $areaTxt")
+
+        Spacer(Modifier.height(8.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (isRecording) {
+                Button(
+                    onClick = { LocationTrackingService.stop(context) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Arreter") }
+            } else {
+                Button(
+                    onClick = {
+                        if (isGpsEnabled(context)) {
+                            permissionLauncher.launch(arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ))
+                        } else showGpsDialog = true
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Demarrer") }
             }
-        } else {
-            Button(onClick = {
-                if (isGpsEnabled(context)) {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION,
-                            Manifest.permission.POST_NOTIFICATIONS
-                        )
-                    )
-                } else {
-                    showGpsDialog = true
-                }
-            }) {
-                Text("Demarrer")
+            OutlinedButton(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
+                Text("Parametres")
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedButton(onClick = onOpenSettings) {
-            Text("Parametres")
         }
     }
 
@@ -92,16 +90,11 @@ fun MainScreen(onOpenSettings: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     showGpsDialog = false
-                    val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                    context.startActivity(intent)
-                }) {
-                    Text("Ouvrir les parametres")
-                }
+                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                }) { Text("Ouvrir les parametres") }
             },
             dismissButton = {
-                TextButton(onClick = { showGpsDialog = false }) {
-                    Text("Annuler")
-                }
+                TextButton(onClick = { showGpsDialog = false }) { Text("Annuler") }
             }
         )
     }
