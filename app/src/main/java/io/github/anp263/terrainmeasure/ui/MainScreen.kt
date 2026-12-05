@@ -15,23 +15,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anp263.terrainmeasure.data.SettingsRepository
+import io.github.anp263.terrainmeasure.data.SettingsRepository.Companion.NORTH_MODE_COMPASS
 import io.github.anp263.terrainmeasure.service.LocationTrackingService
 import io.github.anp263.terrainmeasure.service.RecordingState
 import io.github.anp263.terrainmeasure.util.AreaCalculator
 
 @Composable
-fun MainScreen(onOpenSettings: () -> Unit) {
+fun MainScreen(settingsVersion: Int, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val points by RecordingState.points.collectAsStateWithLifecycle()
     val isRecording by RecordingState.isRecording.collectAsStateWithLifecycle()
     val lastAccuracy by RecordingState.lastAccuracy.collectAsStateWithLifecycle()
 
+    val settings = remember { SettingsRepository(context) }
+    val northMode = remember(settingsVersion) { settings.northMode }
+    val azimuth by rememberAzimuth(northMode == NORTH_MODE_COMPASS)
+
     var showGpsDialog by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
+    ) { perms ->
+        if (perms[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
             LocationTrackingService.start(context)
         }
     }
@@ -40,28 +46,38 @@ fun MainScreen(onOpenSettings: () -> Unit) {
 
     Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
         Text("TerrainMeasure", style = MaterialTheme.typography.titleLarge)
-
         Spacer(Modifier.height(8.dp))
 
         TraceView(
             points = points,
+            isRecording = isRecording,
+            northMode = northMode,
+            azimuth = azimuth,
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
 
         Spacer(Modifier.height(8.dp))
 
         val accTxt = lastAccuracy?.let { "%.1f m".format(it) } ?: "-"
-        val areaTxt = if (points.size >= 3) "%.1f m²".format(area) else "-"
-        Text("Precision: $accTxt   |   Points: ${points.size}   |   Surface: $areaTxt")
+        Text("Precision: $accTxt   |   Points: ${points.size}")
+
+        if (points.size >= 3) {
+            Spacer(Modifier.height(4.dp))
+            val label = if (isRecording) "Surface provisoire" else "Surface"
+            Text(
+                "$label : %.1f m2".format(area),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
 
         Spacer(Modifier.height(8.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isRecording) {
-                Button(
-                    onClick = { LocationTrackingService.stop(context) },
-                    modifier = Modifier.weight(1f)
-                ) { Text("Arreter") }
+                Button(onClick = { LocationTrackingService.stop(context) }, modifier = Modifier.weight(1f)) {
+                    Text("Arreter")
+                }
             } else {
                 Button(
                     onClick = {

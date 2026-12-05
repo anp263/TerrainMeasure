@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,10 +22,20 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     var showSettings by rememberSaveable { mutableStateOf(false) }
+                    var settingsVersion by rememberSaveable { mutableIntStateOf(0) }
                     if (showSettings) {
-                        SettingsScreen(onBack = { showSettings = false })
+                        SettingsScreen(
+                            onBack = { showSettings = false },
+                            onSaved = {
+                                settingsVersion++
+                                showSettings = false
+                            }
+                        )
                     } else {
-                        MainScreen(onOpenSettings = { showSettings = true })
+                        MainScreen(
+                            settingsVersion = settingsVersion,
+                            onOpenSettings = { showSettings = true }
+                        )
                     }
                 }
             }

@@ -8,12 +8,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
+import io.github.anp263.terrainmeasure.data.SettingsRepository.Companion.NORTH_MODE_COMPASS
+import io.github.anp263.terrainmeasure.data.SettingsRepository.Companion.NORTH_MODE_TRAVEL
 import io.github.anp263.terrainmeasure.util.GeoPoint
 import kotlin.math.cos
 
 @Composable
-fun TraceView(points: List<GeoPoint>, modifier: Modifier = Modifier) {
+fun TraceView(
+    points: List<GeoPoint>,
+    isRecording: Boolean,
+    northMode: Int,
+    azimuth: Float,
+    modifier: Modifier = Modifier
+) {
     Canvas(modifier = modifier) {
         if (points.isEmpty()) {
             drawContext.canvas.nativeCanvas.drawText(
@@ -60,26 +69,46 @@ fun TraceView(points: List<GeoPoint>, modifier: Modifier = Modifier) {
         )
         val sPts = xy.map { toScreen(it) }
 
-        if (sPts.size >= 2) {
-            val path = Path().apply {
-                moveTo(sPts[0].x, sPts[0].y)
-                for (i in 1 until sPts.size) lineTo(sPts[i].x, sPts[i].y)
-            }
-            drawPath(path, Color.Blue, style = Stroke(width = 5f))
+        val rotationAngle = when (northMode) {
+            NORTH_MODE_TRAVEL -> travelBearing(points)
+            NORTH_MODE_COMPASS -> azimuth
+            else -> 0f
         }
-        drawCircle(Color.Green, radius = 10f, center = sPts.first())
-        if (sPts.size > 1) drawCircle(Color.Red, radius = 10f, center = sPts.last())
 
-        // Indicateur nord
+        rotate(degrees = -rotationAngle, pivot = Offset(scx, scy)) {
+            if (!isRecording && sPts.size >= 3) {
+                val closed = Path().apply {
+                    moveTo(sPts[0].x, sPts[0].y)
+                    for (i in 1 until sPts.size) lineTo(sPts[i].x, sPts[i].y)
+                    close()
+                }
+                drawPath(closed, Color.Blue.copy(alpha = 0.20f))
+                drawPath(closed, Color.Blue, style = Stroke(width = 5f))
+            } else {
+                if (sPts.size >= 2) {
+                    val path = Path().apply {
+                        moveTo(sPts[0].x, sPts[0].y)
+                        for (i in 1 until sPts.size) lineTo(sPts[i].x, sPts[i].y)
+                    }
+                    drawPath(path, Color.Blue, style = Stroke(width = 5f))
+                }
+                drawCircle(Color.Green, radius = 10f, center = sPts.first())
+                if (sPts.size > 1) drawCircle(Color.Red, radius = 10f, center = sPts.last())
+            }
+        }
+
+        // Indicateur nord, oriente vers le vrai nord
         val nX = size.width - margin
         val nY = margin
-        val arrow = Path().apply {
-            moveTo(nX, nY - 25f)
-            lineTo(nX - 15f, nY + 25f)
-            lineTo(nX + 15f, nY + 25f)
-            close()
+        rotate(degrees = -rotationAngle, pivot = Offset(nX, nY)) {
+            val arrow = Path().apply {
+                moveTo(nX, nY - 25f)
+                lineTo(nX - 15f, nY + 25f)
+                lineTo(nX + 15f, nY + 25f)
+                close()
+            }
+            drawPath(arrow, Color.Red)
         }
-        drawPath(arrow, Color.Red)
         drawContext.canvas.nativeCanvas.drawText(
             "N", nX, nY + 65f,
             Paint().apply {
@@ -89,7 +118,7 @@ fun TraceView(points: List<GeoPoint>, modifier: Modifier = Modifier) {
             }
         )
 
-        // Echelle dynamique
+        // Echelle dynamique, non tournee
         val targetBarPx = 120f
         val targetMeters = targetBarPx * mPerPixel
         val niceM = niceScale(targetMeters)
@@ -118,3 +147,18 @@ private fun niceScale(meters: Float): Float {
 
 private fun formatDistance(meters: Float): String =
     if (meters < 1000f) "${meters.toInt()} m" else "%.0f km".format(meters / 1000f)
+
+private fun travelBearing(points: List<GeoPoint>): Float {
+    if (points.size < 2) return 0f
+    val idx = maxOf(0, points.size - 4)
+    return bearingBetween(points[idx], points.last())
+}
+
+private fun bearingBetween(from: GeoPoint, to: GeoPoint): Float {
+    val lat1 = Math.toRadians(from.latitude)
+    val lat2 = Math.toRadians(to.latitude)
+    val dLon = Math.toRadians(to.longitude - from.longitude)
+    val y = Math.sin(dLon) * Math.cos(lat2)
+    val x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon)
+    return ((Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0).toFloat()
+}
